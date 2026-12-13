@@ -1,0 +1,97 @@
+# ESP32-S3 SuperMini (HW-747) port of jjones-laser8266.yaml — same 4 entities, so HA sees the same device shape.
+substitutions:
+  name: "esp-laser"
+  friendly_name: "ESP Laser"
+  pwm_frequency: 1000Hz  # 8266 ran at its 1 kHz default; raise if the new drivers/motor want it
+
+esphome:
+  name: "${name}"
+  friendly_name: "${friendly_name}"
+  name_add_mac_suffix: true
+  project:
+    name: jjones.esp32laser
+    version: "esp32laser-1.0.0"
+
+dashboard_import:
+  package_import_url: github://jerryhjones/esphome-templates/jjones-laser32.yaml@esp32laser-1.0.0
+  import_full_config: false
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+debug:
+button:
+  - platform: restart
+    name: "Restart"
+
+text_sensor:
+  - platform: debug
+    reset_reason:
+      name: "Reset Reason"
+
+sensor:
+  - platform: uptime
+    name: "Uptime"
+
+logger:
+  hardware_uart: USB_SERIAL_JTAG  # SuperMini has no USB-UART chip; logs go over the native USB-C
+
+api:
+ota:
+  platform: esphome
+
+web_server:
+  port: 80
+
+wifi:
+  ap:
+
+captive_portal:
+
+# GPIO4-7: plain I/O on the SuperMini header, clear of S3 strap pins (0/3/45/46) and USB (19/20).
+output:
+  - platform: ledc
+    pin: GPIO4
+    id: pwm_red
+    frequency: ${pwm_frequency}
+  - platform: ledc
+    pin: GPIO5
+    id: pwm_green
+    frequency: ${pwm_frequency}
+  - platform: ledc
+    pin: GPIO6
+    id: pwm_blue
+    frequency: ${pwm_frequency}
+  - platform: ledc
+    pin: GPIO7
+    id: pwm_motor
+    frequency: ${pwm_frequency}
+    min_power: 0.30        # motor stalls below ~30% duty: 1% on the slider = just turning
+    zero_means_zero: true  # ...but off is still off
+
+light:
+  - platform: monochromatic
+    name: "Red Laser"
+    output: pwm_red
+    id: light_red
+    default_transition_length: 1s
+  - platform: monochromatic
+    name: "Green Laser"
+    output: pwm_green
+    id: light_green
+    default_transition_length: 1s
+  - platform: monochromatic
+    name: "Blue Laser"
+    output: pwm_blue
+    id: light_blue
+    default_transition_length: 1s
+  - platform: monochromatic
+    name: "Rotation Speed"
+    output: pwm_motor
+    id: motor_speed
+    default_transition_length: 0s
+    gamma_correct: 1.0  # linear speed slider (default 2.8 is a brightness curve)
