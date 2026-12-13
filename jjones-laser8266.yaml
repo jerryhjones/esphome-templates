@@ -8,10 +8,10 @@ esphome:
   name_add_mac_suffix: true
   project:
     name: jjones.esp8266laser
-    version: "esp8266laser-1.0.11"
+    version: "esp8266laser-1.0.12"
 
 dashboard_import:
-    package_import_url: github://jerryhjones/esphome-templates/jjones-laser8266.yaml@esp8266laser-1.0.11
+    package_import_url: github://jerryhjones/esphome-templates/jjones-laser8266.yaml@esp8266laser-1.0.12
     import_full_config: false # or true
 
 esp8266:
@@ -56,8 +56,10 @@ output:
     pin: D7 
     id: pwm_blue
   - platform: esp8266_pwm
-    pin: D8 
+    pin: D8
     id: pwm_motor
+    min_power: 0.30        # motor stalls below ~30% duty: 1% on the slider = just turning
+    zero_means_zero: true  # ...but off is still off
   - platform: esp8266_pwm
     pin: D4
     id: 'null_output'
@@ -83,3 +85,4 @@ light:
     output: pwm_motor
     id: motor_speed
     default_transition_length: 0s
+    gamma_correct: 1.0  # linear speed slider (default 2.8 is a brightness curve)
